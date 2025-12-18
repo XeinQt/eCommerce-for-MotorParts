@@ -29,22 +29,26 @@ class GoogleAuthController extends Controller
                 $user = User::create([
                     'name' => $googleUser->getName(),
                     'email' => $googleUser->getEmail(),
-                    'google_id' => $googleUser->getId(), // ✅ save google_id
+                    'google_id' => $googleUser->getId(),
                     'password' => bcrypt('123456dummy'),
+                    'role' => 'user',
                 ]);
             } else {
                 // Update google_id kung wala pa naka-save
                 if (is_null($user->google_id)) {
                     $user->update(['google_id' => $googleUser->getId()]);
-
-                    dd("User updated with google_id: " . $googleUser->getId());
                 }
             }
 
             // I-login ang user
             Auth::login($user);
 
-            return redirect()->intended('/dashboard'); // or imong home route
+            // Redirect based on role
+            if ($user->isAdmin()) {
+                return redirect()->intended(route('dashboard'));
+            } else {
+                return redirect()->intended(route('user.dashboard'));
+            }
         } catch (\Exception $e) {
             return redirect('/login')->with('error', 'Something went wrong: ' . $e->getMessage());
         }
